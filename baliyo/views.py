@@ -721,14 +721,19 @@ class ComponentPurchaseDetailView(generics.RetrieveUpdateDestroyAPIView):
         return component_purchase_list_select()
 
     def perform_update(self, serializer):
-        raw_items = self.request.data.get("items", None)
-        if isinstance(raw_items, str):
-            try:
-                items_data = json.loads(raw_items)
-            except (ValueError, TypeError):
-                items_data = None
+        # Only rewrite items/inventory when "items" is explicitly sent
+        if "items" in self.request.data:
+            raw_items = self.request.data.get("items")
+            if isinstance(raw_items, str):
+                try:
+                    items_data = json.loads(raw_items)
+                except (ValueError, TypeError):
+                    items_data = []
+            else:
+                items_data = raw_items or []
         else:
-            items_data = raw_items
+            items_data = None
+
         serializer.instance = component_purchase_update(
             purchase=self.get_object(),
             vendor=serializer.validated_data.get("vendor", serializer.instance.vendor),
@@ -741,16 +746,7 @@ class ComponentPurchaseDetailView(generics.RetrieveUpdateDestroyAPIView):
             ),
             notes=serializer.validated_data.get("notes", serializer.instance.notes),
             bill_file=self.request.FILES.get("bill_file"),
-            items_data=items_data
-            if items_data is not None
-            else [
-                {
-                    "component_model": item.component_model_id,
-                    "quantity": item.quantity,
-                    "price_per_item": item.price_per_item,
-                }
-                for item in serializer.instance.items.all()
-            ],
+            items_data=items_data,
         )
 
 

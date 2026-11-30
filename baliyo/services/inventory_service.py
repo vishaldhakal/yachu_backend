@@ -184,16 +184,6 @@ def component_purchase_create(
             inventory.quantity = (inventory.quantity or Decimal("0")) + qty
             inventory.save()
 
-            # If purchase is linked directly to a project, add inventory to that project
-            if project:
-                proj_inv_used, _ = ProjectInventoryUsed.objects.get_or_create(
-                    project=project,
-                    inventory=inventory,
-                    defaults={"quantity": Decimal("0")},
-                )
-                proj_inv_used.quantity = (proj_inv_used.quantity or Decimal("0")) + qty
-                proj_inv_used.save()
-
     purchase.total_price = float(grand_total)
     purchase.save()
 
@@ -212,18 +202,7 @@ def component_purchase_update(
     bill_file=None,
     items_data: list = None,
 ) -> ComponentPurchase:
-    old_project = purchase.project
-
-    # Map old items & quantities before clearing
-    old_items_map = {}
-    for old_item in purchase.items.all():
-        m_id = old_item.component_model_id
-        old_items_map[m_id] = old_items_map.get(m_id, Decimal("0")) + Decimal(str(old_item.quantity))
-
-    # Clear previous items
-    purchase.items.all().delete()
-
-    # Update purchase header
+    # Update purchase header fields
     purchase.vendor = vendor
     purchase.project = project
     purchase.purchase_date = purchase_date
@@ -232,80 +211,71 @@ def component_purchase_update(
     if bill_file is not None:
         purchase.bill_file = bill_file
 
+    # Header-only update (e.g. vat_amount/notes) — leave items & inventory alone
+    if items_data is None:
+        purchase.save()
+        return purchase
+
+    # Map old items & quantities before clearing
+    old_items_map = {}
+    for old_item in purchase.items.all():
+        m_id = old_item.component_model_id
+        old_items_map[m_id] = old_items_map.get(m_id, Decimal("0")) + Decimal(
+            str(old_item.quantity)
+        )
+
+    # Clear previous items
+    purchase.items.all().delete()
+
     grand_total = Decimal("0.0")
 
-    # If old_project exists, reduce old project inventory quantities for removed items
-    if old_project:
-        for old_m_id, old_qty in old_items_map.items():
-            inv = Inventory.objects.filter(component_model_id=old_m_id).first()
-            if inv:
-                p_used = ProjectInventoryUsed.objects.filter(
-                    project=old_project, inventory=inv
-                ).first()
-                if p_used:
-                    p_used.quantity = max(Decimal("0"), (p_used.quantity or Decimal("0")) - old_qty)
-                    p_used.save()
+    for item_dict in items_data:
+        c_model = item_dict.get("component_model")
+        qty = Decimal(str(item_dict.get("quantity", 0)))
+        price = Decimal(str(item_dict.get("price_per_item", 0.0)))
+        subtotal = qty * price
 
-    if items_data:
-        for item_dict in items_data:
-            c_model = item_dict.get("component_model")
-            qty = Decimal(str(item_dict.get("quantity", 0)))
-            price = Decimal(str(item_dict.get("price_per_item", 0.0)))
-            subtotal = qty * price
+        target_model = (
+            c_model
+            if isinstance(c_model, ComponentModel)
+            else ComponentModel.objects.get(pk=c_model)
+        )
 
-            target_model = (
-                c_model
-                if isinstance(c_model, ComponentModel)
-                else ComponentModel.objects.get(pk=c_model)
+        unit = item_dict.get("unit", ComponentPurchaseItem.UnitChoices.PCS)
+
+        ComponentPurchaseItem.objects.create(
+            purchase=purchase,
+            component_model=target_model,
+            quantity=qty,
+            unit=unit,
+            price_per_item=float(price),
+            total_price=float(subtotal),
+        )
+
+        grand_total += subtotal
+
+        # Adjust overall inventory stock only (not project inventory used)
+        old_qty = old_items_map.pop(target_model.id, Decimal("0"))
+        delta = qty - old_qty
+
+        inventory, _ = Inventory.objects.get_or_create(
+            component_model=target_model,
+            defaults={"quantity": Decimal("0")},
+        )
+
+        if delta != 0:
+            inventory.quantity = max(
+                Decimal("0"), (inventory.quantity or Decimal("0")) + delta
             )
+            inventory.save()
 
-            unit = item_dict.get("unit", ComponentPurchaseItem.UnitChoices.PCS)
-
-            ComponentPurchaseItem.objects.create(
-                purchase=purchase,
-                component_model=target_model,
-                quantity=qty,
-                unit=unit,
-                price_per_item=float(price),
-                total_price=float(subtotal),
-            )
-
-            grand_total += subtotal
-
-            # Calculate stock delta vs old purchase item
-            old_qty = old_items_map.pop(target_model.id, Decimal("0"))
-            delta = qty - old_qty
-
-            # Get or create inventory entry if not already present
-            inventory, _ = Inventory.objects.get_or_create(
-                component_model=target_model,
-                defaults={"quantity": Decimal("0")},
-            )
-
-            if delta != 0:
-                inventory.quantity = max(Decimal("0"), (inventory.quantity or Decimal("0")) + delta)
-                inventory.save()
-
-            # If project is linked, update ProjectInventoryUsed for new project
-            if project:
-                proj_inv_used, _ = ProjectInventoryUsed.objects.get_or_create(
-                    project=project,
-                    inventory=inventory,
-                    defaults={"quantity": Decimal("0")},
-                )
-                if project == old_project:
-                    proj_inv_used.quantity = max(
-                        Decimal("0"), (proj_inv_used.quantity or Decimal("0")) + delta
-                    )
-                else:
-                    proj_inv_used.quantity = (proj_inv_used.quantity or Decimal("0")) + qty
-                proj_inv_used.save()
-
-    # Deduct stock for items that were completely removed in the updated purchase
+    # Deduct overall stock for items completely removed from the purchase
     for removed_model_id, removed_qty in old_items_map.items():
         inv = Inventory.objects.filter(component_model_id=removed_model_id).first()
         if inv:
-            inv.quantity = max(Decimal("0"), (inv.quantity or Decimal("0")) - removed_qty)
+            inv.quantity = max(
+                Decimal("0"), (inv.quantity or Decimal("0")) - removed_qty
+            )
             inv.save()
 
     purchase.total_price = float(grand_total)
