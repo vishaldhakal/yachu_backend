@@ -40,6 +40,7 @@ from .selectors import (
     component_purchase_list_select,
     expense_list_select,
     inventory_list_select,
+    project_cost_summary,
     project_daily_update_list_select,
     project_inventory_used_list_select,
     project_tool_list_select,
@@ -210,6 +211,12 @@ class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
         ).data
 
         return Response(response_data)
+
+
+class ProjectCostSummaryView(generics.GenericAPIView):
+    def get(self, request, slug, *args, **kwargs):
+        project = get_object_or_404(Project, slug=slug)
+        return Response(project_cost_summary(project=project))
 
 
 # ProjectDemo Views

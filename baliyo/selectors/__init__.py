@@ -6,6 +6,7 @@ from .inventory_selectors import (
     component_purchase_list_select,
     expense_list_select,
     inventory_list_select,
+    project_cost_summary,
     project_daily_update_list_select,
     project_inventory_used_list_select,
     project_tool_list_select,
@@ -28,4 +29,5 @@ __all__ = [
     "project_inventory_used_list_select",
     "project_daily_update_list_select",
     "expense_list_select",
+    "project_cost_summary",
 ]

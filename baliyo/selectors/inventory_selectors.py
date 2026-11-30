@@ -5,6 +5,7 @@ from django.db.models import (
     OuterRef,
     QuerySet,
     Subquery,
+    Sum,
 )
 from django.db.models.functions import Coalesce
 
@@ -16,6 +17,7 @@ from ..models import (
     ComponentPurchaseItem,
     Expense,
     Inventory,
+    Project,
     ProjectDailyUpdate,
     ProjectInventoryUsed,
     ProjectTool,
@@ -178,3 +180,46 @@ def expense_list_select() -> QuerySet[Expense]:
         .select_related("project")
         .order_by("-created_at")
     )
+
+
+def project_cost_summary(*, project: Project) -> dict:
+    latest_unit_price = Subquery(
+        ComponentPurchaseItem.objects.filter(
+            component_model=OuterRef("inventory__component_model")
+        )
+        .order_by("-created_at")
+        .values("price_per_item")[:1],
+        output_field=FloatField(),
+    )
+
+    inventory_used_total = (
+        ProjectInventoryUsed.objects.filter(project=project)
+        .annotate(
+            _unit_price=Coalesce(latest_unit_price, 0.0, output_field=FloatField())
+        )
+        .annotate(
+            _line_total=ExpressionWrapper(
+                F("quantity") * F("_unit_price"),
+                output_field=FloatField(),
+            )
+        )
+        .aggregate(total=Coalesce(Sum("_line_total"), 0.0, output_field=FloatField()))
+    )["total"]
+
+    expense_total = (
+        Expense.objects.filter(project=project).aggregate(
+            total=Coalesce(Sum("price"), 0.0, output_field=FloatField())
+        )["total"]
+    )
+
+    inventory_used_total = round(float(inventory_used_total or 0.0), 2)
+    expense_total = round(float(expense_total or 0.0), 2)
+
+    return {
+        "project_id": project.id,
+        "project_title": project.title,
+        "project_slug": project.slug,
+        "total_inventory_used": inventory_used_total,
+        "total_expense": expense_total,
+        "grand_total": round(inventory_used_total + expense_total, 2),
+    }

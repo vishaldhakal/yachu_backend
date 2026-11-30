@@ -24,6 +24,11 @@ urlpatterns = [
         views.ProjectDetailView.as_view(),
         name="project-detail",
     ),
+    path(
+        "projects/<slug:slug>/cost-summary/",
+        views.ProjectCostSummaryView.as_view(),
+        name="project-cost-summary",
+    ),
     # Project Demo URLs
     path(
         "project-demos/",
