@@ -10,6 +10,7 @@ from .models import (
     ComponentPurchase,
     ComponentPurchaseItem,
     Contact,
+    Expense,
     Faq,
     Gallery,
     Image,
@@ -226,6 +227,15 @@ class ProjectDailyUpdateSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+class ExpenseSerializer(serializers.ModelSerializer):
+    project_title = serializers.CharField(source="project.title", read_only=True)
+    project_slug = serializers.CharField(source="project.slug", read_only=True)
+
+    class Meta:
+        model = Expense
+        fields = "__all__"
+
+
 class ProjectSerializer(serializers.ModelSerializer):
     images = ImageSerializer(many=True, read_only=True)
     category = ServiceSmallSerializer(many=True, read_only=True)
@@ -237,6 +247,7 @@ class ProjectSerializer(serializers.ModelSerializer):
     components_used = ProjectInventoryUsedSerializer(many=True, read_only=True)
     tools_used = ProjectToolUsedSerializer(many=True, read_only=True)
     daily_updates = serializers.SerializerMethodField()
+    expenses = ExpenseSerializer(many=True, read_only=True)
 
     class Meta:
         model = Project
@@ -440,6 +451,7 @@ class ComponentPurchaseListSerializer(serializers.ModelSerializer):
             "project_title",
             "purchase_date",
             "total_price",
+            "vat_amount",
             "notes",
             "bill_file",
             "created_at",
@@ -474,6 +486,7 @@ class ComponentPurchaseDetailSerializer(serializers.ModelSerializer):
             "project_title",
             "purchase_date",
             "total_price",
+            "vat_amount",
             "notes",
             "bill_file",
             "items",

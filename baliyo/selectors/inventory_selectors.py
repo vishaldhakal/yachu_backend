@@ -14,6 +14,7 @@ from ..models import (
     ComponentModel,
     ComponentPurchase,
     ComponentPurchaseItem,
+    Expense,
     Inventory,
     ProjectDailyUpdate,
     ProjectInventoryUsed,
@@ -164,6 +165,15 @@ def project_inventory_used_list_select() -> QuerySet[ProjectInventoryUsed]:
 def project_daily_update_list_select() -> QuerySet[ProjectDailyUpdate]:
     return (
         ProjectDailyUpdate.objects
+        .all()
+        .select_related("project")
+        .order_by("-created_at")
+    )
+
+
+def expense_list_select() -> QuerySet[Expense]:
+    return (
+        Expense.objects
         .all()
         .select_related("project")
         .order_by("-created_at")

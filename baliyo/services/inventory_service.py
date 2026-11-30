@@ -10,6 +10,7 @@ from ..models import (
     ComponentModel,
     ComponentPurchase,
     ComponentPurchaseItem,
+    Expense,
     Inventory,
     Project,
     ProjectDailyUpdate,
@@ -128,6 +129,7 @@ def component_purchase_create(
     vendor: Vendor = None,
     project: Project = None,
     purchase_date=None,
+    vat_amount: float = None,
     notes: str = None,
     bill_file=None,
     component_model: "ComponentModel" = None,
@@ -140,6 +142,7 @@ def component_purchase_create(
         vendor=vendor,
         project=project,
         purchase_date=purchase_date,
+        vat_amount=vat_amount,
         notes=notes,
         bill_file=bill_file,
         total_price=0.0,
@@ -204,6 +207,7 @@ def component_purchase_update(
     vendor: Vendor = None,
     project: Project = None,
     purchase_date=None,
+    vat_amount: float = None,
     notes: str = None,
     bill_file=None,
     items_data: list = None,
@@ -223,6 +227,7 @@ def component_purchase_update(
     purchase.vendor = vendor
     purchase.project = project
     purchase.purchase_date = purchase_date
+    purchase.vat_amount = vat_amount
     purchase.notes = notes
     if bill_file is not None:
         purchase.bill_file = bill_file
@@ -349,6 +354,19 @@ def project_daily_update_create(
         decision=decision,
         reason=reason,
         problem=problem,
+    )
+
+
+def expense_create(
+    *,
+    project_id: int,
+    name: str,
+    price: float = 0.0,
+) -> Expense:
+    return Expense.objects.create(
+        project_id=project_id,
+        name=name,
+        price=price,
     )
 
 

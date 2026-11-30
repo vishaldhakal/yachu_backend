@@ -232,6 +232,17 @@ urlpatterns = [
         views.ProjectDailyUpdateDetailView.as_view(),
         name="project-daily-update-detail",
     ),
+    # Expense URLs
+    path(
+        "expenses/",
+        views.ExpenseListCreateView.as_view(),
+        name="expense-list-create",
+    ),
+    path(
+        "expenses/<int:pk>/",
+        views.ExpenseDetailView.as_view(),
+        name="expense-detail",
+    ),
     # Project Order URLs
     path(
         "project-orders/",

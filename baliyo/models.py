@@ -146,6 +146,7 @@ class ComponentPurchase(models.Model):
     )
     purchase_date = models.DateField(null=True, blank=True)
     total_price = models.FloatField(null=True, blank=True, default=0.0)
+    vat_amount = models.FloatField(null=True, blank=True)
     notes = models.TextField(null=True, blank=True)
     bill_file = models.FileField(
         upload_to="component_purchase_bills/", null=True, blank=True
@@ -365,6 +366,22 @@ class ProjectDailyUpdate(models.Model):
 
     def __str__(self):
         return f"{self.project.title} - {self.task[:30]}"
+
+
+class Expense(models.Model):
+    project = models.ForeignKey(
+        "Project", on_delete=models.CASCADE, related_name="expenses"
+    )
+    name = models.CharField(max_length=255)
+    price = models.FloatField(default=0.0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.project.title} - {self.name}"
 
 
 class ProjectOrder(models.Model):

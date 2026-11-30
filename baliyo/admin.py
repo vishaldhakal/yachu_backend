@@ -14,6 +14,7 @@ from .models import (
     ComponentPurchase,
     ComponentPurchaseItem,
     Contact,
+    Expense,
     Faq,
     Gallery,
     Image,
@@ -68,6 +69,12 @@ class ProjectInventoryUsedInline(TabularInline):
 
 class ProjectDailyUpdateInline(TabularInline):
     model = ProjectDailyUpdate
+    extra = 1
+    tab = True
+
+
+class ExpenseInline(TabularInline):
+    model = Expense
     extra = 1
     tab = True
 
@@ -133,6 +140,7 @@ class ProjectAdmin(TinyMCEAdmin):
         TechnicalDocumentInline,
         ProjectInventoryUsedInline,
         ProjectDailyUpdateInline,
+        ExpenseInline,
     ]
 
     def get_categories(self, obj):
@@ -189,6 +197,7 @@ class ComponentPurchaseAdmin(ModelAdmin):
         "project",
         "purchase_date",
         "total_price",
+        "vat_amount",
         "created_at",
         "updated_at",
     ]
@@ -221,6 +230,13 @@ class ProjectDailyUpdateAdmin(ModelAdmin):
     ]
     list_filter = ["project"]
     search_fields = ["project__title", "task", "decision", "problem"]
+
+
+@admin.register(Expense)
+class ExpenseAdmin(ModelAdmin):
+    list_display = ["project", "name", "price", "created_at", "updated_at"]
+    list_filter = ["project"]
+    search_fields = ["project__title", "name"]
 
 
 @admin.register(ProjectDemo)

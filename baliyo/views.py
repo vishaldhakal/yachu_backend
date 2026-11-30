@@ -38,6 +38,7 @@ from .selectors import (
     component_list_select,
     component_model_list_select,
     component_purchase_list_select,
+    expense_list_select,
     inventory_list_select,
     project_daily_update_list_select,
     project_inventory_used_list_select,
@@ -56,6 +57,7 @@ from .serializers import (
     ComponentSerializer,
     ComponentSmallSerializer,
     ContactSerializer,
+    ExpenseSerializer,
     FaqSerializer,
     GallerySerializer,
     GallerySmallSerializer,
@@ -87,6 +89,7 @@ from .services import (
     component_model_create,
     component_purchase_create,
     component_purchase_update,
+    expense_create,
     project_daily_update_create,
     project_inventory_used_create,
     project_tool_create,
@@ -694,6 +697,7 @@ class ComponentPurchaseListCreateView(generics.ListCreateAPIView):
             vendor=serializer.validated_data.get("vendor"),
             project=serializer.validated_data.get("project"),
             purchase_date=serializer.validated_data.get("purchase_date"),
+            vat_amount=serializer.validated_data.get("vat_amount"),
             notes=serializer.validated_data.get("notes"),
             bill_file=self.request.FILES.get("bill_file"),
             component_model=None,
@@ -724,6 +728,9 @@ class ComponentPurchaseDetailView(generics.RetrieveUpdateDestroyAPIView):
             project=serializer.validated_data.get("project", serializer.instance.project),
             purchase_date=serializer.validated_data.get(
                 "purchase_date", serializer.instance.purchase_date
+            ),
+            vat_amount=serializer.validated_data.get(
+                "vat_amount", serializer.instance.vat_amount
             ),
             notes=serializer.validated_data.get("notes", serializer.instance.notes),
             bill_file=self.request.FILES.get("bill_file"),
@@ -898,6 +905,37 @@ class ProjectDailyUpdateDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return project_daily_update_list_select()
+
+
+# Expense Views
+
+
+class ExpenseListCreateView(generics.ListCreateAPIView):
+    serializer_class = ExpenseSerializer
+    pagination_class = CustomPagination
+    filter_backends = [filters.SearchFilter]
+    search_fields = ["project__title", "name"]
+
+    def get_queryset(self):
+        queryset = expense_list_select()
+        project_id = self.request.query_params.get("project", None)
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+        return queryset
+
+    def perform_create(self, serializer):
+        serializer.instance = expense_create(
+            project_id=serializer.validated_data.get("project").id,
+            name=serializer.validated_data.get("name"),
+            price=serializer.validated_data.get("price", 0.0),
+        )
+
+
+class ExpenseDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = ExpenseSerializer
+
+    def get_queryset(self):
+        return expense_list_select()
 
 
 # ProjectOrder Views
