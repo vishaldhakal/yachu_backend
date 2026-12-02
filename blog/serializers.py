@@ -74,12 +74,21 @@ class PostCreateSerializer(serializers.ModelSerializer):
         allow_null=True,
     )
     tags = serializers.CharField(required=False, allow_blank=True)
-    category = serializers.PrimaryKeyRelatedField(
-        queryset=Category.objects.all(), required=False, allow_null=True
-    )
+    category = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     author = serializers.PrimaryKeyRelatedField(
         queryset=Author.objects.all(), required=False, allow_null=True
     )
+
+    def to_internal_value(self, data):
+        if hasattr(data, "copy"):
+            data = data.copy()
+        else:
+            data = dict(data)
+        if data.get("franchise") in ("", None):
+            data["franchise"] = None
+        if data.get("category") in ("", None):
+            data["category"] = None
+        return super().to_internal_value(data)
 
     class Meta:
         model = Post
@@ -110,8 +119,19 @@ class PostCreateSerializer(serializers.ModelSerializer):
             tags.append(tag)
         return tags
 
+    def _resolve_category(self, category_name):
+        if not category_name:
+            return None
+        name = category_name.strip()
+        if not name:
+            return None
+        category, _ = Category.objects.get_or_create(category_name=name)
+        return category
+
     def create(self, validated_data):
         tags_value = validated_data.pop("tags", "")
+        category_name = validated_data.pop("category", None)
+        validated_data["category"] = self._resolve_category(category_name)
         post = Post.objects.create(**validated_data)
         post.tags.set(self._resolve_tags(tags_value))
         return post
@@ -119,6 +139,9 @@ class PostCreateSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data["tags"] = [tag.tag_name for tag in instance.tags.all()]
+        data["category"] = (
+            instance.category.category_name if instance.category else None
+        )
         return data
 
 
