@@ -90,7 +90,7 @@ class ProductSerializer(serializers.ModelSerializer):
 class ProductSmallSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
-        fields = ["id", "title", "price", "image1"]
+        fields = ["id", "title", "price", "image1", "meta_title", "meta_description"]
 
 
 class MemberSerializer(serializers.ModelSerializer):
