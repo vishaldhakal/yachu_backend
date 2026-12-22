@@ -15,7 +15,12 @@ from baliyo.services.inventory_service import (
     import_project_tool_used,
 )
 
-from .filters import ComponentFilter, ComponentPurchaseFilter, InventoryFilter
+from .filters import (
+    ComponentFilter,
+    ComponentPurchaseFilter,
+    InventoryFilter,
+    ProjectInventoryUsedFilter,
+)
 from .models import (
     Blog,
     BlogCategory,
@@ -187,7 +192,6 @@ class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
         "category",
         "demos",
         "technical_document",
-        "components_used__inventory__component_model",
         "tools_used__tool",
     )
     serializer_class = ProjectSerializer
@@ -704,6 +708,7 @@ class ComponentPurchaseListCreateView(generics.ListCreateAPIView):
             vendor=serializer.validated_data.get("vendor"),
             project=serializer.validated_data.get("project"),
             purchase_date=serializer.validated_data.get("purchase_date"),
+            including_vat=serializer.validated_data.get("including_vat", False),
             vat_amount=serializer.validated_data.get("vat_amount"),
             notes=serializer.validated_data.get("notes"),
             bill_file=self.request.FILES.get("bill_file"),
@@ -737,9 +742,14 @@ class ComponentPurchaseDetailView(generics.RetrieveUpdateDestroyAPIView):
         serializer.instance = component_purchase_update(
             purchase=self.get_object(),
             vendor=serializer.validated_data.get("vendor", serializer.instance.vendor),
-            project=serializer.validated_data.get("project", serializer.instance.project),
+            project=serializer.validated_data.get(
+                "project", serializer.instance.project
+            ),
             purchase_date=serializer.validated_data.get(
                 "purchase_date", serializer.instance.purchase_date
+            ),
+            including_vat=serializer.validated_data.get(
+                "including_vat", serializer.instance.including_vat
             ),
             vat_amount=serializer.validated_data.get(
                 "vat_amount", serializer.instance.vat_amount
@@ -786,13 +796,17 @@ class InventoryDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class ProjectInventoryUsedListCreateView(generics.ListCreateAPIView):
     serializer_class = ProjectInventoryUsedSerializer
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter]
+    filterset_class = ProjectInventoryUsedFilter
+    search_fields = [
+        "inventory__component_model__name",
+        "inventory__component_model__component__name",
+        "inventory__component_model__component__vendor__name",
+        "project__title",
+    ]
 
     def get_queryset(self):
-        queryset = project_inventory_used_list_select()
-        project_id = self.request.query_params.get("project", None)
-        if project_id:
-            queryset = queryset.filter(project_id=project_id)
-        return queryset
+        return project_inventory_used_list_select()
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)

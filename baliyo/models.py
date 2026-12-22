@@ -146,6 +146,7 @@ class ComponentPurchase(models.Model):
     )
     purchase_date = models.DateField(null=True, blank=True)
     total_price = models.FloatField(null=True, blank=True, default=0.0)
+    including_vat = models.BooleanField(default=False)
     vat_amount = models.FloatField(null=True, blank=True)
     notes = models.TextField(null=True, blank=True)
     bill_file = models.FileField(

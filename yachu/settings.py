@@ -308,10 +308,10 @@ TINYMCE_DEFAULT_CONFIG = {
     "content_style": "body { font-family:Roboto,Helvetica,Arial,sans-serif; font-size:14px }",
 }
 CORS_ALLOWED_ORIGINS = [
-    "https://supervisor-acceptable-palmer-snow.trycloudflare.com",
+    "https://temp-cooper-electro-easily.trycloudflare.com",
 ]
 CSRF_TRUSTED_ORIGINS = [
-    "https://supervisor-acceptable-palmer-snow.trycloudflare.com",
+    "https://temp-cooper-electro-easily.trycloudflare.com",
     "https://www.yachu.baliyoventures.com",
     "https://yachu.baliyoventures.com",
 ]

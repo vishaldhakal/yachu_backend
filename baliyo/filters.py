@@ -5,6 +5,7 @@ from .models import (
     ComponentModel,
     ComponentPurchase,
     Inventory,
+    ProjectInventoryUsed,
     ProjectTool,
     Vendor,
 )
@@ -113,3 +114,21 @@ class ComponentPurchaseFilter(django_filters.FilterSet):
             "min_price",
             "max_price",
         ]
+
+
+class ProjectInventoryUsedFilter(django_filters.FilterSet):
+    project = django_filters.NumberFilter(field_name="project__id", lookup_expr="exact")
+    inventory = django_filters.NumberFilter(
+        field_name="inventory__id", lookup_expr="exact"
+    )
+    component_model_name = django_filters.CharFilter(
+        field_name="inventory__component_model__name", lookup_expr="icontains"
+    )
+    component_name = django_filters.CharFilter(
+        field_name="inventory__component_model__component__name",
+        lookup_expr="icontains",
+    )
+
+    class Meta:
+        model = ProjectInventoryUsed
+        fields = ["project", "inventory", "component_model_name", "component_name"]

@@ -244,7 +244,6 @@ class ProjectSerializer(serializers.ModelSerializer):
     technical_documents = TechnicalDocumentSerializer(
         source="technical_document", many=True, read_only=True
     )
-    components_used = ProjectInventoryUsedSerializer(many=True, read_only=True)
     tools_used = ProjectToolUsedSerializer(many=True, read_only=True)
     daily_updates = serializers.SerializerMethodField()
     expenses = ExpenseSerializer(many=True, read_only=True)
@@ -451,6 +450,7 @@ class ComponentPurchaseListSerializer(serializers.ModelSerializer):
             "project_title",
             "purchase_date",
             "total_price",
+            "including_vat",
             "vat_amount",
             "notes",
             "bill_file",
@@ -486,6 +486,7 @@ class ComponentPurchaseDetailSerializer(serializers.ModelSerializer):
             "project_title",
             "purchase_date",
             "total_price",
+            "including_vat",
             "vat_amount",
             "notes",
             "bill_file",

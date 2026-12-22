@@ -129,6 +129,7 @@ def component_purchase_create(
     vendor: Vendor = None,
     project: Project = None,
     purchase_date=None,
+    including_vat: bool = False,
     vat_amount: float = None,
     notes: str = None,
     bill_file=None,
@@ -142,6 +143,7 @@ def component_purchase_create(
         vendor=vendor,
         project=project,
         purchase_date=purchase_date,
+        including_vat=including_vat,
         vat_amount=vat_amount,
         notes=notes,
         bill_file=bill_file,
@@ -185,6 +187,8 @@ def component_purchase_create(
             inventory.save()
 
     purchase.total_price = float(grand_total)
+    if including_vat and purchase.vat_amount is None:
+        purchase.vat_amount = round(float(grand_total) * 0.13, 2)
     purchase.save()
 
     return purchase
@@ -197,6 +201,7 @@ def component_purchase_update(
     vendor: Vendor = None,
     project: Project = None,
     purchase_date=None,
+    including_vat: bool = None,
     vat_amount: float = None,
     notes: str = None,
     bill_file=None,
@@ -206,6 +211,8 @@ def component_purchase_update(
     purchase.vendor = vendor
     purchase.project = project
     purchase.purchase_date = purchase_date
+    if including_vat is not None:
+        purchase.including_vat = including_vat
     purchase.vat_amount = vat_amount
     purchase.notes = notes
     if bill_file is not None:
@@ -279,6 +286,8 @@ def component_purchase_update(
             inv.save()
 
     purchase.total_price = float(grand_total)
+    if including_vat and purchase.vat_amount is None:
+        purchase.vat_amount = round(float(grand_total) * 0.13, 2)
     purchase.save()
 
     return purchase
