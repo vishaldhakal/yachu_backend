@@ -291,14 +291,41 @@ class ProjectInventoryUsed(models.Model):
     inventory = models.ForeignKey(
         "Inventory", on_delete=models.CASCADE, related_name="projects_used"
     )
+    purchase_item = models.ForeignKey(
+        "ComponentPurchaseItem",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="project_inventories_used",
+    )
     quantity = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True
     )
+    price_per_item = models.FloatField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.project.title} - {self.inventory}"
+
+    @property
+    def unit_price(self) -> float:
+        if hasattr(self, "_unit_price") and self._unit_price is not None:
+            return float(self._unit_price)
+        if self.price_per_item is not None:
+            return float(self.price_per_item)
+        if self.purchase_item_id and self.purchase_item:
+            return float(self.purchase_item.price_per_item)
+        if self.inventory_id and self.inventory:
+            return float(self.inventory.unit_price)
+        return 0.0
+
+    @property
+    def total_price(self) -> float:
+        if hasattr(self, "_total_price") and self._total_price is not None:
+            return float(self._total_price)
+        qty = float(self.quantity or 0.0)
+        return round(qty * self.unit_price, 2)
 
 
 class ProjectToolUsed(models.Model):

@@ -150,6 +150,15 @@ def inventory_list_select() -> QuerySet[Inventory]:
 
 
 def project_inventory_used_list_select() -> QuerySet[ProjectInventoryUsed]:
+    latest_unit_price = Subquery(
+        ComponentPurchaseItem.objects.filter(
+            component_model=OuterRef("inventory__component_model")
+        )
+        .order_by("-created_at")
+        .values("price_per_item")[:1],
+        output_field=FloatField(),
+    )
+
     return (
         ProjectInventoryUsed.objects
         .all()
@@ -159,6 +168,23 @@ def project_inventory_used_list_select() -> QuerySet[ProjectInventoryUsed]:
             "inventory__component_model",
             "inventory__component_model__component",
             "inventory__component_model__component__vendor",
+            "purchase_item",
+            "purchase_item__purchase",
+        )
+        .annotate(
+            _unit_price=Coalesce(
+                F("price_per_item"),
+                F("purchase_item__price_per_item"),
+                latest_unit_price,
+                0.0,
+                output_field=FloatField(),
+            )
+        )
+        .annotate(
+            _total_price=ExpressionWrapper(
+                F("quantity") * F("_unit_price"),
+                output_field=FloatField(),
+            )
         )
         .order_by("-created_at")
     )
@@ -195,7 +221,13 @@ def project_cost_summary(*, project: Project) -> dict:
     inventory_used_total = (
         ProjectInventoryUsed.objects.filter(project=project)
         .annotate(
-            _unit_price=Coalesce(latest_unit_price, 0.0, output_field=FloatField())
+            _unit_price=Coalesce(
+                F("price_per_item"),
+                F("purchase_item__price_per_item"),
+                latest_unit_price,
+                0.0,
+                output_field=FloatField(),
+            )
         )
         .annotate(
             _line_total=ExpressionWrapper(

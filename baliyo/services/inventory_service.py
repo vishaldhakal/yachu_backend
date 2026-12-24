@@ -167,7 +167,7 @@ def component_purchase_create(
 
             unit = item_dict.get("unit", ComponentPurchaseItem.UnitChoices.PCS)
 
-            ComponentPurchaseItem.objects.create(
+            purchase_item = ComponentPurchaseItem.objects.create(
                 purchase=purchase,
                 component_model=target_model,
                 quantity=qty,
@@ -185,6 +185,17 @@ def component_purchase_create(
             )
             inventory.quantity = (inventory.quantity or Decimal("0")) + qty
             inventory.save()
+
+            # If purchase is linked directly to a project, create a separate project inventory entry
+            # preserving this purchase item's price_per_item
+            if project:
+                ProjectInventoryUsed.objects.create(
+                    project=project,
+                    inventory=inventory,
+                    purchase_item=purchase_item,
+                    quantity=qty,
+                    price_per_item=float(price),
+                )
 
     purchase.total_price = float(grand_total)
     if including_vat and purchase.vat_amount is None:
@@ -316,6 +327,7 @@ def project_inventory_used_create(
         project_id=project_id,
         inventory=inventory,
         quantity=quantity,
+        price_per_item=inventory.unit_price,
     )
 
 
@@ -453,11 +465,12 @@ def import_project_inventory_used(
         inv.quantity = current_stock - qty
         inv.save(update_fields=["quantity", "updated_at"])
 
-        # Add or update target project inventory used
+        # Add or update target project inventory used, keeping distinct purchase prices separate
         target_inv_used, created = ProjectInventoryUsed.objects.get_or_create(
             project=target_project,
             inventory=inv,
-            defaults={"quantity": qty},
+            price_per_item=item.price_per_item,
+            defaults={"quantity": qty, "purchase_item": item.purchase_item},
         )
         if not created:
             target_inv_used.quantity = (target_inv_used.quantity or Decimal("0")) + qty

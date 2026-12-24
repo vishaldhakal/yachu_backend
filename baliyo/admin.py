@@ -214,7 +214,15 @@ class InventoryAdmin(ModelAdmin):
 
 @admin.register(ProjectInventoryUsed)
 class ProjectInventoryUsedAdmin(ModelAdmin):
-    list_display = ["project", "inventory", "quantity", "created_at", "updated_at"]
+    list_display = [
+        "project",
+        "inventory",
+        "purchase_item",
+        "quantity",
+        "price_per_item",
+        "created_at",
+        "updated_at",
+    ]
     list_filter = ["project"]
 
 

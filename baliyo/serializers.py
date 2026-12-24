@@ -212,6 +212,11 @@ class InventorySerializer(serializers.ModelSerializer):
 class ProjectInventoryUsedSerializer(serializers.ModelSerializer):
     inventory_details = InventorySerializer(source="inventory", read_only=True)
     project_title = serializers.CharField(source="project.title", read_only=True)
+    purchase_id = serializers.IntegerField(
+        source="purchase_item.purchase_id", read_only=True, default=None
+    )
+    unit_price = serializers.FloatField(read_only=True)
+    total_price = serializers.FloatField(read_only=True)
 
     class Meta:
         model = ProjectInventoryUsed
