@@ -310,6 +310,7 @@ def project_inventory_used_create(
     project_id: int,
     inventory: Inventory,
     quantity: Any = 0,
+    price_per_item: float = None,
 ) -> ProjectInventoryUsed:
     quantity = Decimal(str(quantity or 0))
 
@@ -327,7 +328,9 @@ def project_inventory_used_create(
         project_id=project_id,
         inventory=inventory,
         quantity=quantity,
-        price_per_item=inventory.unit_price,
+        price_per_item=(
+            price_per_item if price_per_item is not None else inventory.unit_price
+        ),
     )
 
 

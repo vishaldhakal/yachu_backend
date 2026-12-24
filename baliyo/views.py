@@ -816,6 +816,7 @@ class ProjectInventoryUsedListCreateView(generics.ListCreateAPIView):
                 project_id=serializer.validated_data.get("project").id,
                 inventory=serializer.validated_data.get("inventory"),
                 quantity=serializer.validated_data.get("quantity", 0),
+                price_per_item=serializer.validated_data.get("price_per_item"),
             )
             return Response(
                 ProjectInventoryUsedSerializer(
