@@ -21,6 +21,7 @@ urlpatterns = [
     path("api/", include("price_guess.urls")),
     path("api/", include("nps_payment.urls")),
     path("api/", include("aqi.urls")),
+    path("api/", include("india.urls")),
 ]
 
 if settings.DEBUG:
