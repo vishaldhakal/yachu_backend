@@ -4,6 +4,9 @@ from .models import IndiaOrder
 
 
 class IndiaOrderFilter(django_filters.FilterSet):
+    order_status = django_filters.CharFilter(
+        field_name="order_status", lookup_expr="iexact"
+    )
     payment_type = django_filters.CharFilter(
         field_name="payment_type", lookup_expr="iexact"
     )
@@ -16,6 +19,7 @@ class IndiaOrderFilter(django_filters.FilterSet):
     class Meta:
         model = IndiaOrder
         fields = [
+            "order_status",
             "payment_type",
             "city",
             "state",
