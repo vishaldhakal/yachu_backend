@@ -4,6 +4,14 @@ from django.db import models
 
 
 class IndiaOrder(models.Model):
+    ORDER_STATUS_CHOICES = [
+        ("Pending", "Pending"),
+        ("Confirmed", "Confirmed"),
+        ("Processing", "Processing"),
+        ("Shipped", "Shipped"),
+        ("Delivered", "Delivered"),
+        ("Cancelled", "Cancelled"),
+    ]
     PAYMENT_TYPE = [
         ("UPI", "UPI"),
         ("COD", "COD"),
@@ -23,6 +31,11 @@ class IndiaOrder(models.Model):
         default="COD",
     )
     total_amount = models.FloatField()
+    order_status = models.CharField(
+        max_length=100,
+        choices=ORDER_STATUS_CHOICES,
+        default="Pending",
+    )
     order_item = models.TextField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

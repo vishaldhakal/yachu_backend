@@ -19,6 +19,7 @@ class IndiaOrderSerializer(serializers.ModelSerializer):
             "payment_type",
             "total_amount",
             "order_item",
+            "order_status",
             "created_at",
             "updated_at",
         ]
