@@ -1,10 +1,11 @@
 from django.contrib import admin
+from unfold.admin import ModelAdmin
 
 from .models import IndiaOrder
 
 
 @admin.register(IndiaOrder)
-class IndiaOrderAdmin(admin.ModelAdmin):
+class IndiaOrderAdmin(ModelAdmin):
     list_display = [
         "full_name",
         "mobile_number",
