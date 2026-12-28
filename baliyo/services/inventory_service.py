@@ -14,6 +14,7 @@ from ..models import (
     Inventory,
     Project,
     ProjectDailyUpdate,
+    ProjectIncome,
     ProjectInventoryUsed,
     ProjectTool,
     ProjectToolUsed,
@@ -341,6 +342,7 @@ def project_daily_update_create(
     decision: str = None,
     reason: str = None,
     problem: str = None,
+    date=None,
 ) -> ProjectDailyUpdate:
     return ProjectDailyUpdate.objects.create(
         project_id=project_id,
@@ -348,6 +350,7 @@ def project_daily_update_create(
         decision=decision,
         reason=reason,
         problem=problem,
+        date=date,
     )
 
 
@@ -356,11 +359,32 @@ def expense_create(
     project_id: int,
     name: str,
     price: float = 0.0,
+    date=None,
 ) -> Expense:
     return Expense.objects.create(
         project_id=project_id,
         name=name,
         price=price,
+        date=date,
+    )
+
+
+def project_income_create(
+    *,
+    project_id: int,
+    amount: float = 0.0,
+    payment_method: str = ProjectIncome.PaymentMethodChoices.CASH,
+    date=None,
+    image=None,
+    remarks: str = None,
+) -> ProjectIncome:
+    return ProjectIncome.objects.create(
+        project_id=project_id,
+        amount=amount,
+        payment_method=payment_method,
+        date=date,
+        image=image,
+        remarks=remarks,
     )
 
 

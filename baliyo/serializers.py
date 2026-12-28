@@ -20,6 +20,7 @@ from .models import (
     Project,
     ProjectDailyUpdate,
     ProjectDemo,
+    ProjectIncome,
     ProjectInventoryUsed,
     ProjectOrder,
     ProjectTool,
@@ -241,6 +242,20 @@ class ExpenseSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+class ProjectIncomeSerializer(serializers.ModelSerializer):
+    project_title = serializers.CharField(source="project.title", read_only=True)
+    project_slug = serializers.CharField(source="project.slug", read_only=True)
+
+    class Meta:
+        model = ProjectIncome
+        fields = "__all__"
+
+    def validate_amount(self, value):
+        if value is not None and value < 0:
+            raise serializers.ValidationError("Amount cannot be negative.")
+        return value
+
+
 class ProjectSerializer(serializers.ModelSerializer):
     images = ImageSerializer(many=True, read_only=True)
     category = ServiceSmallSerializer(many=True, read_only=True)
@@ -252,6 +267,7 @@ class ProjectSerializer(serializers.ModelSerializer):
     tools_used = ProjectToolUsedSerializer(many=True, read_only=True)
     daily_updates = serializers.SerializerMethodField()
     expenses = ExpenseSerializer(many=True, read_only=True)
+    incomes = ProjectIncomeSerializer(many=True, read_only=True)
 
     class Meta:
         model = Project

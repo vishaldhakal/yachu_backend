@@ -18,7 +18,10 @@ from baliyo.services.inventory_service import (
 from .filters import (
     ComponentFilter,
     ComponentPurchaseFilter,
+    ExpenseFilter,
     InventoryFilter,
+    ProjectDailyUpdateFilter,
+    ProjectIncomeFilter,
     ProjectInventoryUsedFilter,
 )
 from .models import (
@@ -47,6 +50,7 @@ from .selectors import (
     inventory_list_select,
     project_cost_summary,
     project_daily_update_list_select,
+    project_income_list_select,
     project_inventory_used_list_select,
     project_tool_list_select,
     project_tool_used_list_select,
@@ -73,6 +77,7 @@ from .serializers import (
     OurPartnerSerializer,
     ProjectDailyUpdateSerializer,
     ProjectDemoSerializer,
+    ProjectIncomeSerializer,
     ProjectInventoryImportSerializer,
     ProjectInventoryUsedSerializer,
     ProjectOrderSerializer,
@@ -97,6 +102,7 @@ from .services import (
     component_purchase_update,
     expense_create,
     project_daily_update_create,
+    project_income_create,
     project_inventory_used_create,
     project_tool_create,
     project_tool_used_create,
@@ -895,18 +901,18 @@ class ProjectToolImportView(generics.GenericAPIView):
 class ProjectDailyUpdateListCreateView(generics.ListCreateAPIView):
     serializer_class = ProjectDailyUpdateSerializer
     pagination_class = CustomPagination
-    filter_backends = [filters.SearchFilter]
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_class = ProjectDailyUpdateFilter
     search_fields = ["project__title", "task"]
+    ordering_fields = ["created_at", "date"]
+    ordering = ["-created_at"]
 
     def get_queryset(self):
-        queryset = project_daily_update_list_select()
-        project_id = self.request.query_params.get("project", None)
-        category_slug = self.request.query_params.get("category", None)
-        if project_id:
-            queryset = queryset.filter(project_id=project_id)
-        if category_slug:
-            queryset = queryset.filter(project__category__slug=category_slug)
-        return queryset.distinct()
+        return project_daily_update_list_select().distinct()
 
     def perform_create(self, serializer):
         serializer.instance = project_daily_update_create(
@@ -915,6 +921,7 @@ class ProjectDailyUpdateListCreateView(generics.ListCreateAPIView):
             decision=serializer.validated_data.get("decision"),
             reason=serializer.validated_data.get("reason"),
             problem=serializer.validated_data.get("problem"),
+            date=serializer.validated_data.get("date"),
         )
 
 
@@ -931,21 +938,25 @@ class ProjectDailyUpdateDetailView(generics.RetrieveUpdateDestroyAPIView):
 class ExpenseListCreateView(generics.ListCreateAPIView):
     serializer_class = ExpenseSerializer
     pagination_class = CustomPagination
-    filter_backends = [filters.SearchFilter]
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_class = ExpenseFilter
     search_fields = ["project__title", "name"]
+    ordering_fields = ["created_at", "date", "price"]
+    ordering = ["-created_at"]
 
     def get_queryset(self):
-        queryset = expense_list_select()
-        project_id = self.request.query_params.get("project", None)
-        if project_id:
-            queryset = queryset.filter(project_id=project_id)
-        return queryset
+        return expense_list_select()
 
     def perform_create(self, serializer):
         serializer.instance = expense_create(
             project_id=serializer.validated_data.get("project").id,
             name=serializer.validated_data.get("name"),
             price=serializer.validated_data.get("price", 0.0),
+            date=serializer.validated_data.get("date"),
         )
 
 
@@ -954,6 +965,43 @@ class ExpenseDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return expense_list_select()
+
+
+# ProjectIncome Views
+
+
+class ProjectIncomeListCreateView(generics.ListCreateAPIView):
+    serializer_class = ProjectIncomeSerializer
+    pagination_class = CustomPagination
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_class = ProjectIncomeFilter
+    search_fields = ["project__title", "remarks", "payment_method"]
+    ordering_fields = ["created_at", "date", "amount"]
+    ordering = ["-created_at"]
+
+    def get_queryset(self):
+        return project_income_list_select()
+
+    def perform_create(self, serializer):
+        serializer.instance = project_income_create(
+            project_id=serializer.validated_data.get("project").id,
+            amount=serializer.validated_data.get("amount", 0.0),
+            payment_method=serializer.validated_data.get("payment_method", "cash"),
+            date=serializer.validated_data.get("date"),
+            image=self.request.FILES.get("image"),
+            remarks=serializer.validated_data.get("remarks"),
+        )
+
+
+class ProjectIncomeDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = ProjectIncomeSerializer
+
+    def get_queryset(self):
+        return project_income_list_select()
 
 
 # ProjectOrder Views

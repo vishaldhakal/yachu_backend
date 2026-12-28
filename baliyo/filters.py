@@ -4,7 +4,10 @@ from .models import (
     Component,
     ComponentModel,
     ComponentPurchase,
+    Expense,
     Inventory,
+    ProjectDailyUpdate,
+    ProjectIncome,
     ProjectInventoryUsed,
     ProjectTool,
     Vendor,
@@ -132,3 +135,42 @@ class ProjectInventoryUsedFilter(django_filters.FilterSet):
     class Meta:
         model = ProjectInventoryUsed
         fields = ["project", "inventory", "component_model_name", "component_name"]
+
+
+class ProjectDailyUpdateFilter(django_filters.FilterSet):
+    project = django_filters.NumberFilter(field_name="project__id", lookup_expr="exact")
+    category = django_filters.CharFilter(
+        field_name="project__category__slug", lookup_expr="exact"
+    )
+    date = django_filters.DateFilter(field_name="date", lookup_expr="exact")
+    date_gte = django_filters.DateFilter(field_name="date", lookup_expr="gte")
+    date_lte = django_filters.DateFilter(field_name="date", lookup_expr="lte")
+
+    class Meta:
+        model = ProjectDailyUpdate
+        fields = ["project", "category", "date", "date_gte", "date_lte"]
+
+
+class ExpenseFilter(django_filters.FilterSet):
+    project = django_filters.NumberFilter(field_name="project__id", lookup_expr="exact")
+    date = django_filters.DateFilter(field_name="date", lookup_expr="exact")
+    date_gte = django_filters.DateFilter(field_name="date", lookup_expr="gte")
+    date_lte = django_filters.DateFilter(field_name="date", lookup_expr="lte")
+
+    class Meta:
+        model = Expense
+        fields = ["project", "date", "date_gte", "date_lte"]
+
+
+class ProjectIncomeFilter(django_filters.FilterSet):
+    project = django_filters.NumberFilter(field_name="project__id", lookup_expr="exact")
+    payment_method = django_filters.CharFilter(
+        field_name="payment_method", lookup_expr="iexact"
+    )
+    date = django_filters.DateFilter(field_name="date", lookup_expr="exact")
+    date_gte = django_filters.DateFilter(field_name="date", lookup_expr="gte")
+    date_lte = django_filters.DateFilter(field_name="date", lookup_expr="lte")
+
+    class Meta:
+        model = ProjectIncome
+        fields = ["project", "payment_method", "date", "date_gte", "date_lte"]

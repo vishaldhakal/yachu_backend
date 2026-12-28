@@ -386,11 +386,15 @@ class ProjectDailyUpdate(models.Model):
     decision = models.TextField(null=True, blank=True)
     reason = models.TextField(null=True, blank=True)
     problem = models.TextField(null=True, blank=True)
+    date = models.DateField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["project", "date"]),
+        ]
 
     def __str__(self):
         return f"{self.project.title} - {self.task[:30]}"
@@ -402,14 +406,50 @@ class Expense(models.Model):
     )
     name = models.CharField(max_length=255)
     price = models.FloatField(default=0.0)
+    date = models.DateField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["project", "date"]),
+        ]
 
     def __str__(self):
         return f"{self.project.title} - {self.name}"
+
+
+class ProjectIncome(models.Model):
+    class PaymentMethodChoices(models.TextChoices):
+        CASH = "cash", "Cash"
+        ONLINE = "online", "Online"
+
+    project = models.ForeignKey(
+        "Project", on_delete=models.CASCADE, related_name="incomes"
+    )
+    amount = models.FloatField(default=0.0)
+    payment_method = models.CharField(
+        max_length=20,
+        choices=PaymentMethodChoices.choices,
+        default=PaymentMethodChoices.CASH,
+        db_index=True,
+    )
+    date = models.DateField(null=True, blank=True, db_index=True)
+    image = models.FileField(upload_to="project_income/", null=True, blank=True)
+    remarks = models.TextField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["project", "payment_method"]),
+            models.Index(fields=["project", "date"]),
+        ]
+
+    def __str__(self):
+        return f"{self.project.title} - {self.payment_method} ({self.amount})"
 
 
 class ProjectOrder(models.Model):

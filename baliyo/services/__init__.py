@@ -6,6 +6,7 @@ from .inventory_service import (
     component_purchase_update,
     expense_create,
     project_daily_update_create,
+    project_income_create,
     project_inventory_used_create,
     project_tool_create,
     project_tool_used_create,
@@ -30,4 +31,5 @@ __all__ = [
     "project_inventory_used_create",
     "project_daily_update_create",
     "expense_create",
+    "project_income_create",
 ]

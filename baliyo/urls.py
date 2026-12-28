@@ -248,6 +248,17 @@ urlpatterns = [
         views.ExpenseDetailView.as_view(),
         name="expense-detail",
     ),
+    # Project Income URLs
+    path(
+        "project-incomes/",
+        views.ProjectIncomeListCreateView.as_view(),
+        name="project-income-list-create",
+    ),
+    path(
+        "project-incomes/<int:pk>/",
+        views.ProjectIncomeDetailView.as_view(),
+        name="project-income-detail",
+    ),
     # Project Order URLs
     path(
         "project-orders/",

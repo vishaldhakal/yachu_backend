@@ -24,6 +24,7 @@ from .models import (
     Project,
     ProjectDailyUpdate,
     ProjectDemo,
+    ProjectIncome,
     ProjectInventoryUsed,
     ProjectOrder,
     ProjectTool,
@@ -75,6 +76,12 @@ class ProjectDailyUpdateInline(TabularInline):
 
 class ExpenseInline(TabularInline):
     model = Expense
+    extra = 1
+    tab = True
+
+
+class ProjectIncomeInline(TabularInline):
+    model = ProjectIncome
     extra = 1
     tab = True
 
@@ -141,6 +148,7 @@ class ProjectAdmin(TinyMCEAdmin):
         ProjectInventoryUsedInline,
         ProjectDailyUpdateInline,
         ExpenseInline,
+        ProjectIncomeInline,
     ]
 
     def get_categories(self, obj):
@@ -233,18 +241,33 @@ class ProjectDailyUpdateAdmin(ModelAdmin):
         "task",
         "decision",
         "problem",
+        "date",
         "created_at",
         "updated_at",
     ]
-    list_filter = ["project"]
+    list_filter = ["project", "date"]
     search_fields = ["project__title", "task", "decision", "problem"]
 
 
 @admin.register(Expense)
 class ExpenseAdmin(ModelAdmin):
-    list_display = ["project", "name", "price", "created_at", "updated_at"]
-    list_filter = ["project"]
+    list_display = ["project", "name", "price", "date", "created_at", "updated_at"]
+    list_filter = ["project", "date"]
     search_fields = ["project__title", "name"]
+
+
+@admin.register(ProjectIncome)
+class ProjectIncomeAdmin(ModelAdmin):
+    list_display = [
+        "project",
+        "amount",
+        "payment_method",
+        "date",
+        "created_at",
+        "updated_at",
+    ]
+    list_filter = ["project", "payment_method", "date"]
+    search_fields = ["project__title", "remarks"]
 
 
 @admin.register(ProjectDemo)

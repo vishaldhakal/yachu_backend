@@ -19,6 +19,7 @@ from ..models import (
     Inventory,
     Project,
     ProjectDailyUpdate,
+    ProjectIncome,
     ProjectInventoryUsed,
     ProjectTool,
     ProjectToolUsed,
@@ -53,6 +54,7 @@ def project_tool_used_list_select() -> QuerySet[ProjectToolUsed]:
         .select_related("project", "tool")
         .order_by("-created_at")
     )
+
 
 def project_tool_detail_select_by_slug(slug: str) -> ProjectTool:
     return ProjectTool.objects.filter(slug=slug).first()
@@ -120,9 +122,8 @@ def component_purchase_list_select() -> QuerySet[ComponentPurchase]:
 
 def inventory_list_select() -> QuerySet[Inventory]:
     latest_unit_price = Subquery(
-        ComponentPurchaseItem.objects.filter(
-            component_model=OuterRef("component_model")
-        )
+        ComponentPurchaseItem.objects
+        .filter(component_model=OuterRef("component_model"))
         .order_by("-created_at")
         .values("price_per_item")[:1],
         output_field=FloatField(),
@@ -151,9 +152,8 @@ def inventory_list_select() -> QuerySet[Inventory]:
 
 def project_inventory_used_list_select() -> QuerySet[ProjectInventoryUsed]:
     latest_unit_price = Subquery(
-        ComponentPurchaseItem.objects.filter(
-            component_model=OuterRef("inventory__component_model")
-        )
+        ComponentPurchaseItem.objects
+        .filter(component_model=OuterRef("inventory__component_model"))
         .order_by("-created_at")
         .values("price_per_item")[:1],
         output_field=FloatField(),
@@ -200,26 +200,25 @@ def project_daily_update_list_select() -> QuerySet[ProjectDailyUpdate]:
 
 
 def expense_list_select() -> QuerySet[Expense]:
-    return (
-        Expense.objects
-        .all()
-        .select_related("project")
-        .order_by("-created_at")
-    )
+    return Expense.objects.all().select_related("project").order_by("-created_at")
+
+
+def project_income_list_select() -> QuerySet[ProjectIncome]:
+    return ProjectIncome.objects.all().select_related("project").order_by("-created_at")
 
 
 def project_cost_summary(*, project: Project) -> dict:
     latest_unit_price = Subquery(
-        ComponentPurchaseItem.objects.filter(
-            component_model=OuterRef("inventory__component_model")
-        )
+        ComponentPurchaseItem.objects
+        .filter(component_model=OuterRef("inventory__component_model"))
         .order_by("-created_at")
         .values("price_per_item")[:1],
         output_field=FloatField(),
     )
 
-    inventory_used_total = (
-        ProjectInventoryUsed.objects.filter(project=project)
+    inventory_used_subtotal = (
+        ProjectInventoryUsed.objects
+        .filter(project=project)
         .annotate(
             _unit_price=Coalesce(
                 F("price_per_item"),
@@ -238,20 +237,39 @@ def project_cost_summary(*, project: Project) -> dict:
         .aggregate(total=Coalesce(Sum("_line_total"), 0.0, output_field=FloatField()))
     )["total"]
 
-    expense_total = (
-        Expense.objects.filter(project=project).aggregate(
-            total=Coalesce(Sum("price"), 0.0, output_field=FloatField())
-        )["total"]
-    )
+    expense_total = Expense.objects.filter(project=project).aggregate(
+        total=Coalesce(Sum("price"), 0.0, output_field=FloatField())
+    )["total"]
 
-    inventory_used_total = round(float(inventory_used_total or 0.0), 2)
+    income_total = ProjectIncome.objects.filter(project=project).aggregate(
+        total=Coalesce(Sum("amount"), 0.0, output_field=FloatField())
+    )["total"]
+
+    inventory_used_subtotal = round(float(inventory_used_subtotal or 0.0), 2)
+    inventory_used_vat = round(inventory_used_subtotal * 0.13, 2)
+    total_inventory_used = round(inventory_used_subtotal + inventory_used_vat, 2)
     expense_total = round(float(expense_total or 0.0), 2)
+    grand_total = round(total_inventory_used + expense_total, 2)
+    income_total = round(float(income_total or 0.0), 2)
+    profit_loss = round(income_total - grand_total, 2)
+
+    if profit_loss > 0:
+        profit_loss_status = "profit"
+    elif profit_loss < 0:
+        profit_loss_status = "loss"
+    else:
+        profit_loss_status = "break_even"
 
     return {
         "project_id": project.id,
         "project_title": project.title,
         "project_slug": project.slug,
-        "total_inventory_used": inventory_used_total,
+        "inventory_used_subtotal": inventory_used_subtotal,
+        "inventory_used_vat": inventory_used_vat,
+        "total_inventory_used": total_inventory_used,
         "total_expense": expense_total,
-        "grand_total": round(inventory_used_total + expense_total, 2),
+        "grand_total": grand_total,
+        "total_income": income_total,
+        "profit_loss": profit_loss,
+        "profit_loss_status": profit_loss_status,
     }
